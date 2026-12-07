@@ -92,10 +92,6 @@ public class Patient extends Person {
 
             int startIndex = trimmedPhone.startsWith("+") ? 1 : 0;
 
-            if (startIndex == trimmedPhone.length()) {
-                throw new IllegalArgumentException("Invalid emergency phone.");
-            }
-
             for (int i = startIndex; i < trimmedPhone.length(); i++) {
                 if (!Character.isDigit(trimmedPhone.charAt(i))) {
                     throw new IllegalArgumentException(

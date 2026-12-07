@@ -4,6 +4,7 @@ package com.hospital.model;
 import com.hospital.model.enums.AdmissionStatus;
 
 import java.math.BigDecimal;
+import static java.time.temporal.ChronoUnit.DAYS;
 import java.time.LocalDateTime;
 
 public class Admission {
@@ -215,7 +216,7 @@ public class Admission {
                 ? LocalDateTime.now()
                 : dischargeDate;
 
-        long days = java.time.temporal.ChronoUnit.DAYS.between(
+        long days = DAYS.between(
                 admissionDate.toLocalDate(),
                 endDate.toLocalDate()
         );

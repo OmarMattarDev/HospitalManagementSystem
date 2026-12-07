@@ -1,4 +1,4 @@
-# Hospital Management System
+````# Hospital Management System
 
 A Java-based Hospital Management System built using **Core Java, JDBC, and MySQL**. The project manages patients, doctors, departments, hospital admissions, diagnoses, and doctor assignments through a structured layered architecture.
 
@@ -143,8 +143,7 @@ It contains seven main tables:
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/OmarMattarDev/HospitalManagementSystem.git
-```
+git clone -b jdbc-rebuild https://github.com/OmarMattarDev/HospitalManagementSystem.git```
 
 Open the project in IntelliJ IDEA.
 
@@ -245,4 +244,4 @@ GitHub: https://github.com/OmarMattarDev
 
 ---
 
-*This project was developed as a practical application of Java backend development concepts, combining object-oriented programming with JDBC and relational database management.*
+*This project was developed as a practical application of Java backend development concepts, combining object-oriented programming with JDBC and relational database management.*````

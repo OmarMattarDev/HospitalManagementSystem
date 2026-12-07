@@ -125,7 +125,7 @@ public abstract class Person {
 
     public void setPhone(String phone) {
         validatePhone(phone);
-        this.phone = phone == null ? null : phone.trim();
+        this.phone = phone.trim();
     }
 
     public void setEmail(String email) {
@@ -168,10 +168,6 @@ public abstract class Person {
         }
 
         int startIndex = trimmedPhone.startsWith("+") ? 1 : 0;
-
-        if (startIndex == trimmedPhone.length()) {
-            throw new IllegalArgumentException("Invalid phone number.");
-        }
 
         for (int i = startIndex; i < trimmedPhone.length(); i++) {
             if (!Character.isDigit(trimmedPhone.charAt(i))) {
@@ -238,7 +234,7 @@ public abstract class Person {
             return true;
         }
 
-        if (!(obj instanceof Person)) {
+        if (obj == null || getClass() != obj.getClass()) {
             return false;
         }
 
