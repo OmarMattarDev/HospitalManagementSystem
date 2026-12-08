@@ -55,22 +55,21 @@ public class AdmissionReport {
             return 0.0;
         }
 
-        return admissions.stream()
+        double avg = admissions.stream()
                 .mapToLong(Admission::getStayDays)
                 .average()
                 .orElse(0.0);
+
+        return BigDecimal.valueOf(avg)
+                .setScale(2, RoundingMode.HALF_UP)
+                .doubleValue();
     }
 
-    public BigDecimal getTotalEstimatedAdmissionCost()
-            throws SQLException {
+    public BigDecimal getTotalEstimatedAdmissionCost() throws SQLException {
 
         return admissionDAO.getAllAdmissions().stream()
                 .filter(admission -> admission.getDailyCost() != null)
-                .map(admission ->
-                        admission.getDailyCost().multiply(
-                                BigDecimal.valueOf(admission.getStayDays())
-                        )
-                )
+                .map(Admission::calculateTotalCost)
                 .reduce(BigDecimal.ZERO, BigDecimal::add)
                 .setScale(2, RoundingMode.HALF_UP);
     }

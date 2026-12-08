@@ -175,6 +175,7 @@ public class PatientDAO {
                 """;
 
         int personRows;
+        int patientRows;
 
         try (PreparedStatement ps = connection.prepareStatement(personSQL)) {
 
@@ -190,10 +191,6 @@ public class PatientDAO {
             personRows = ps.executeUpdate();
         }
 
-        if (personRows == 0) {
-            return false;
-        }
-
         try (PreparedStatement ps = connection.prepareStatement(patientSQL)) {
 
             if (patient.getBloodType() == null) {
@@ -206,8 +203,10 @@ public class PatientDAO {
             ps.setString(3, patient.getEmergencyContactPhone());
             ps.setLong(4, patient.getPersonId());
 
-            return ps.executeUpdate() > 0;
+            patientRows = ps.executeUpdate();
         }
+
+        return personRows > 0 || patientRows > 0;
     }
 
     // Delete Patient

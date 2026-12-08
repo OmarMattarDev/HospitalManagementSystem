@@ -3,6 +3,8 @@ package com.hospital.service;
 
 import com.hospital.dao.DoctorDAO;
 import com.hospital.model.Doctor;
+import com.hospital.dao.DepartmentDAO;
+import com.hospital.workflow.WorkflowTransaction;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -13,6 +15,7 @@ public class DoctorService {
 
     private final Connection connection;
     private final DoctorDAO doctorDAO;
+    private final DepartmentDAO departmentDAO;
 
     public DoctorService(Connection connection) {
         if (connection == null) {
@@ -21,12 +24,21 @@ public class DoctorService {
 
         this.connection = connection;
         this.doctorDAO = new DoctorDAO(connection);
+        this.departmentDAO = new DepartmentDAO(connection);
     }
 
     public Long addDoctor(Doctor doctor) throws SQLException {
         validateDoctor(doctor);
+        validateDepartmentExists(doctor.getDepartmentId());
 
-        return executeTransaction(() -> doctorDAO.addDoctor(doctor));
+        if (doctorDAO.getDoctorByLicenseNumber(doctor.getLicenseNumber()) != null) {
+            throw new IllegalStateException("A doctor with this license number already exists.");
+        }
+
+        return WorkflowTransaction.execute(
+                connection,
+                () -> doctorDAO.addDoctor(doctor)
+        );
     }
 
     public Doctor getDoctorById(Long doctorId) throws SQLException {
@@ -48,14 +60,27 @@ public class DoctorService {
     public boolean updateDoctor(Doctor doctor) throws SQLException {
         validateDoctor(doctor);
         validateId(doctor.getPersonId(), "Doctor ID");
+        validateDepartmentExists(doctor.getDepartmentId());
 
-        return executeTransaction(() -> doctorDAO.updateDoctor(doctor));
+        Doctor existingDoctor = doctorDAO.getDoctorByLicenseNumber(doctor.getLicenseNumber());
+
+        if (existingDoctor != null && !existingDoctor.getPersonId().equals(doctor.getPersonId())) {
+            throw new IllegalStateException("Another doctor with this license number already exists.");
+        }
+
+        return WorkflowTransaction.execute(
+                connection,
+                () -> doctorDAO.updateDoctor(doctor)
+        );
     }
 
     public boolean deleteDoctor(Long doctorId) throws SQLException {
         validateId(doctorId, "Doctor ID");
 
-        return executeTransaction(() -> doctorDAO.deleteDoctor(doctorId));
+        return WorkflowTransaction.execute(
+                connection,
+                () -> doctorDAO.deleteDoctor(doctorId)
+        );
     }
 
     public List<Doctor> getActiveDoctors() throws SQLException {
@@ -104,30 +129,9 @@ public class DoctorService {
         }
     }
 
-    private <T> T executeTransaction(SqlOperation<T> operation)
-            throws SQLException {
-
-        boolean originalAutoCommit = connection.getAutoCommit();
-
-        try {
-            connection.setAutoCommit(false);
-
-            T result = operation.execute();
-
-            connection.commit();
-            return result;
-
-        } catch (SQLException | RuntimeException exception) {
-            connection.rollback();
-            throw exception;
-
-        } finally {
-            connection.setAutoCommit(originalAutoCommit);
+    private void validateDepartmentExists(Long departmentId) throws SQLException {
+        if (departmentId != null && departmentDAO.getDepartmentById(departmentId) == null) {
+            throw new IllegalStateException("Department does not exist.");
         }
-    }
-
-    @FunctionalInterface
-    private interface SqlOperation<T> {
-        T execute() throws SQLException;
     }
 }

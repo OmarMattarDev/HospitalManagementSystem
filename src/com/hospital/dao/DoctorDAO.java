@@ -128,6 +128,43 @@ public class DoctorDAO {
         return null;
     }
 
+    // Get Doctor By License Number
+    public Doctor getDoctorByLicenseNumber(String licenseNumber)
+            throws SQLException {
+
+        if (licenseNumber == null || licenseNumber.isBlank()) {
+            throw new IllegalArgumentException(
+                    "License number cannot be empty.");
+        }
+
+        String sql = """
+                SELECT p.person_id, p.first_name, p.last_name,
+                       p.gender, p.date_of_birth, p.phone,
+                       p.email, p.address, p.created_at,
+                       d.department_id, d.specialization,
+                       d.license_number, d.consultation_fee,
+                       d.hire_date, d.is_active
+                FROM persons p
+                JOIN doctors d
+                    ON p.person_id = d.doctor_id
+                WHERE d.license_number = ?
+                """;
+
+        try (PreparedStatement ps = connection.prepareStatement(sql)) {
+
+            ps.setString(1, licenseNumber.trim());
+
+            try (ResultSet rs = ps.executeQuery()) {
+
+                if (rs.next()) {
+                    return mapDoctor(rs);
+                }
+            }
+        }
+
+        return null;
+    }
+
     // Get All Doctors
     public List<Doctor> getAllDoctors() throws SQLException {
 
@@ -219,6 +256,7 @@ public class DoctorDAO {
                 """;
 
         int personRows;
+        int doctorRows;
 
         try (PreparedStatement ps = connection.prepareStatement(personSQL)) {
 
@@ -232,10 +270,6 @@ public class DoctorDAO {
             ps.setLong(8, doctor.getPersonId());
 
             personRows = ps.executeUpdate();
-        }
-
-        if (personRows == 0) {
-            return false;
         }
 
         try (PreparedStatement ps = connection.prepareStatement(doctorSQL)) {
@@ -253,8 +287,10 @@ public class DoctorDAO {
             ps.setBoolean(6, doctor.isActive());
             ps.setLong(7, doctor.getPersonId());
 
-            return ps.executeUpdate() > 0;
+            doctorRows = ps.executeUpdate();
         }
+
+        return personRows > 0 || doctorRows > 0;
     }
 
     // Delete Doctor

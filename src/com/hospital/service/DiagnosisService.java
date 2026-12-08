@@ -1,6 +1,7 @@
 
 package com.hospital.service;
 
+import com.hospital.dao.AdmissionDAO;
 import com.hospital.dao.DiagnosisDAO;
 import com.hospital.model.Diagnosis;
 
@@ -12,6 +13,7 @@ import java.util.List;
 public class DiagnosisService {
 
     private final DiagnosisDAO diagnosisDAO;
+    private final AdmissionDAO admissionDAO;
 
     public DiagnosisService(Connection connection) {
         if (connection == null) {
@@ -19,10 +21,16 @@ public class DiagnosisService {
         }
 
         this.diagnosisDAO = new DiagnosisDAO(connection);
+        this.admissionDAO = new AdmissionDAO(connection);
     }
 
     public Long addDiagnosis(Diagnosis diagnosis) throws SQLException {
         validateDiagnosis(diagnosis);
+
+        if (admissionDAO.getAdmissionById(diagnosis.getAdmissionId()) == null) {
+            throw new IllegalStateException("Admission does not exist.");
+        }
+
         return diagnosisDAO.addDiagnosis(diagnosis);
     }
 

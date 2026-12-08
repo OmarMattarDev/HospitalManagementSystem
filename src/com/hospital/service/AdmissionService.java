@@ -2,6 +2,7 @@
 package com.hospital.service;
 
 import com.hospital.dao.AdmissionDAO;
+import com.hospital.dao.PatientDAO;
 import com.hospital.model.Admission;
 import com.hospital.model.enums.AdmissionStatus;
 
@@ -13,6 +14,7 @@ import java.util.List;
 public class AdmissionService {
 
     private final AdmissionDAO admissionDAO;
+    private final PatientDAO patientDAO;
 
     public AdmissionService(Connection connection) {
         if (connection == null) {
@@ -20,10 +22,16 @@ public class AdmissionService {
         }
 
         this.admissionDAO = new AdmissionDAO(connection);
+        this.patientDAO = new PatientDAO(connection);
     }
 
     public Long addAdmission(Admission admission) throws SQLException {
         validateAdmission(admission);
+
+        if (patientDAO.getPatientById(admission.getPatientId()) == null) {
+            throw new IllegalStateException("Patient does not exist.");
+        }
+
         return admissionDAO.addAdmission(admission);
     }
 
@@ -100,5 +108,20 @@ public class AdmissionService {
                     fieldName + " must be greater than zero."
             );
         }
+    }
+
+    public boolean transferToICU(Long admissionId) throws SQLException {
+
+        validateId(admissionId, "Admission ID");
+
+        Admission admission = admissionDAO.getAdmissionById(admissionId);
+
+        if (admission == null) {
+            throw new IllegalStateException("Admission does not exist.");
+        }
+
+        admission.transferToICU();
+
+        return admissionDAO.updateAdmission(admission);
     }
 }

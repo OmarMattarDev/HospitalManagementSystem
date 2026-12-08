@@ -1,7 +1,7 @@
 
 package com.hospital.workflow;
 
-import com.hospital.dao.PatientDAO;
+import com.hospital.service.PatientService;
 import com.hospital.model.Patient;
 
 import java.sql.Connection;
@@ -9,8 +9,7 @@ import java.sql.SQLException;
 
 public class PatientWorkflow {
 
-    private final Connection connection;
-    private final PatientDAO patientDAO;
+    private final PatientService patientService;
 
     public PatientWorkflow(Connection connection) {
         if (connection == null) {
@@ -19,8 +18,7 @@ public class PatientWorkflow {
             );
         }
 
-        this.connection = connection;
-        this.patientDAO = new PatientDAO(connection);
+        this.patientService = new PatientService(connection);
     }
 
     public Long registerPatient(Patient patient) throws SQLException {
@@ -31,9 +29,6 @@ public class PatientWorkflow {
             );
         }
 
-        return WorkflowTransaction.execute(
-                connection,
-                () -> patientDAO.addPatient(patient)
-        );
+        return patientService.addPatient(patient);
     }
 }

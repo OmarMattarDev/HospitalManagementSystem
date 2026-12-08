@@ -1,22 +1,22 @@
 
 package com.hospital.workflow;
 
-import com.hospital.dao.AdmissionDAO;
-import com.hospital.dao.DoctorAssignmentDAO;
-import com.hospital.dao.DoctorDAO;
 import com.hospital.model.Admission;
 import com.hospital.model.Doctor;
 import com.hospital.model.DoctorAssignment;
 import com.hospital.model.enums.AdmissionStatus;
+import com.hospital.service.AdmissionService;
+import com.hospital.service.DoctorAssignmentService;
+import com.hospital.service.DoctorService;
 
 import java.sql.Connection;
 import java.sql.SQLException;
 
 public class DoctorAssignmentWorkflow {
 
-    private final DoctorAssignmentDAO doctorAssignmentDAO;
-    private final DoctorDAO doctorDAO;
-    private final AdmissionDAO admissionDAO;
+    private final DoctorAssignmentService doctorAssignmentService;
+    private final DoctorService doctorService;
+    private final AdmissionService admissionService;
 
     public DoctorAssignmentWorkflow(Connection connection) {
         if (connection == null) {
@@ -25,11 +25,9 @@ public class DoctorAssignmentWorkflow {
             );
         }
 
-        this.doctorAssignmentDAO =
-                new DoctorAssignmentDAO(connection);
-
-        this.doctorDAO = new DoctorDAO(connection);
-        this.admissionDAO = new AdmissionDAO(connection);
+        this.doctorAssignmentService = new DoctorAssignmentService(connection);
+        this.doctorService = new DoctorService(connection);
+        this.admissionService = new AdmissionService(connection);
     }
 
     public Long assignDoctor(DoctorAssignment assignment)
@@ -42,7 +40,7 @@ public class DoctorAssignmentWorkflow {
         }
 
         Doctor doctor =
-                doctorDAO.getDoctorById(assignment.getDoctorId());
+                doctorService.getDoctorById(assignment.getDoctorId());
 
         if (doctor == null) {
             throw new IllegalStateException(
@@ -57,7 +55,7 @@ public class DoctorAssignmentWorkflow {
         }
 
         Admission admission =
-                admissionDAO.getAdmissionById(assignment.getAdmissionId());
+                admissionService.getAdmissionById(assignment.getAdmissionId());
 
         if (admission == null) {
             throw new IllegalStateException(
@@ -75,7 +73,7 @@ public class DoctorAssignmentWorkflow {
             );
         }
 
-        return doctorAssignmentDAO.addAssignment(assignment);
+        return doctorAssignmentService.addAssignment(assignment);
     }
 
     public boolean releaseDoctor(Long assignmentId)
@@ -83,22 +81,7 @@ public class DoctorAssignmentWorkflow {
 
         validateId(assignmentId, "Assignment ID");
 
-        DoctorAssignment assignment =
-                doctorAssignmentDAO.getAssignmentById(assignmentId);
-
-        if (assignment == null) {
-            throw new IllegalStateException(
-                    "Doctor assignment does not exist."
-            );
-        }
-
-        if (assignment.getReleasedAt() != null) {
-            throw new IllegalStateException(
-                    "This assignment has already been released."
-            );
-        }
-
-        return doctorAssignmentDAO.releaseAssignment(assignmentId);
+        return doctorAssignmentService.releaseAssignment(assignmentId);
     }
 
     private void validateId(Long id, String fieldName) {

@@ -70,10 +70,19 @@ public class DoctorAssignmentService {
         return doctorAssignmentDAO.updateAssignment(assignment);
     }
 
-    public boolean releaseAssignment(Long assignmentId)
-            throws SQLException {
-
+    public boolean releaseAssignment(Long assignmentId) throws SQLException {
         validateId(assignmentId, "Assignment ID");
+
+        DoctorAssignment assignment = doctorAssignmentDAO.getAssignmentById(assignmentId);
+
+        if (assignment == null) {
+            throw new IllegalStateException("Doctor assignment does not exist.");
+        }
+
+        if (!assignment.isActive()) {
+            throw new IllegalStateException("This assignment has already been released.");
+        }
+
         return doctorAssignmentDAO.releaseAssignment(assignmentId);
     }
 

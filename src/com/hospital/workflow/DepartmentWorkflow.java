@@ -1,15 +1,15 @@
 
 package com.hospital.workflow;
 
-import com.hospital.dao.DepartmentDAO;
 import com.hospital.model.Department;
+import com.hospital.service.DepartmentService;
 
 import java.sql.Connection;
 import java.sql.SQLException;
 
 public class DepartmentWorkflow {
 
-    private final DepartmentDAO departmentDAO;
+    private final DepartmentService departmentService;
 
     public DepartmentWorkflow(Connection connection) {
         if (connection == null) {
@@ -18,7 +18,7 @@ public class DepartmentWorkflow {
             );
         }
 
-        this.departmentDAO = new DepartmentDAO(connection);
+        this.departmentService = new DepartmentService(connection);
     }
 
     public Long createDepartment(Department department)
@@ -30,23 +30,6 @@ public class DepartmentWorkflow {
             );
         }
 
-        String departmentName = department.getDepartmentName();
-
-        if (departmentName == null || departmentName.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Department name cannot be empty."
-            );
-        }
-
-        Department existingDepartment =
-                departmentDAO.getDepartmentByName(departmentName.trim());
-
-        if (existingDepartment != null) {
-            throw new IllegalStateException(
-                    "A department with this name already exists."
-            );
-        }
-
-        return departmentDAO.addDepartment(department);
+        return departmentService.addDepartment(department);
     }
 }

@@ -5,6 +5,7 @@ import com.hospital.dao.PatientDAO;
 import com.hospital.model.Patient;
 import com.hospital.model.enums.BloodType;
 import com.hospital.model.enums.Gender;
+import com.hospital.workflow.WorkflowTransaction;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -28,7 +29,10 @@ public class PatientService {
     public Long addPatient(Patient patient) throws SQLException {
         validatePatient(patient);
 
-        return executeTransaction(() -> patientDAO.addPatient(patient));
+        return WorkflowTransaction.execute(
+                connection,
+                () -> patientDAO.addPatient(patient)
+        );
     }
 
     public Patient getPatientById(Long patientId) throws SQLException {
@@ -44,13 +48,19 @@ public class PatientService {
         validatePatient(patient);
         validateId(patient.getPersonId(), "Patient ID");
 
-        return executeTransaction(() -> patientDAO.updatePatient(patient));
+        return WorkflowTransaction.execute(
+                connection,
+                () -> patientDAO.updatePatient(patient)
+        );
     }
 
     public boolean deletePatient(Long patientId) throws SQLException {
         validateId(patientId, "Patient ID");
 
-        return executeTransaction(() -> patientDAO.deletePatient(patientId));
+        return WorkflowTransaction.execute(
+                connection,
+                () -> patientDAO.deletePatient(patientId)
+        );
     }
 
     public List<Patient> getPatientsByBloodType(BloodType bloodType)
@@ -80,8 +90,8 @@ public class PatientService {
     public List<Patient> getPatientsSortedByName() throws SQLException {
         return getAllPatients().stream()
                 .sorted(
-                        Comparator.comparing(Patient::getLastName)
-                                .thenComparing(Patient::getFirstName)
+                        Comparator.comparing(Patient::getLastName, String.CASE_INSENSITIVE_ORDER)
+                                .thenComparing(Patient::getFirstName, String.CASE_INSENSITIVE_ORDER)
                 )
                 .toList();
     }
@@ -98,32 +108,5 @@ public class PatientService {
                     fieldName + " must be greater than zero."
             );
         }
-    }
-
-    private <T> T executeTransaction(SqlOperation<T> operation)
-            throws SQLException {
-
-        boolean originalAutoCommit = connection.getAutoCommit();
-
-        try {
-            connection.setAutoCommit(false);
-
-            T result = operation.execute();
-
-            connection.commit();
-            return result;
-
-        } catch (SQLException | RuntimeException exception) {
-            connection.rollback();
-            throw exception;
-
-        } finally {
-            connection.setAutoCommit(originalAutoCommit);
-        }
-    }
-
-    @FunctionalInterface
-    private interface SqlOperation<T> {
-        T execute() throws SQLException;
     }
 }

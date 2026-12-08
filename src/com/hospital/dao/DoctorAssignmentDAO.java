@@ -4,6 +4,7 @@ package com.hospital.dao;
 import com.hospital.model.DoctorAssignment;
 
 import java.sql.*;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -265,14 +266,15 @@ public class DoctorAssignmentDAO {
 
         String sql = """
                 UPDATE doctor_assignments
-                SET released_at = CURRENT_TIMESTAMP
+                SET released_at = ?
                 WHERE assignment_id = ?
                   AND released_at IS NULL
                 """;
 
         try (PreparedStatement ps = connection.prepareStatement(sql)) {
 
-            ps.setLong(1, assignmentId);
+            ps.setTimestamp(1, Timestamp.valueOf(LocalDateTime.now()));
+            ps.setLong(2, assignmentId);
 
             return ps.executeUpdate() > 0;
         }

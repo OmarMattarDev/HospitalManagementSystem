@@ -1,18 +1,15 @@
 
 package com.hospital.workflow;
 
-import com.hospital.dao.AdmissionDAO;
-import com.hospital.dao.DiagnosisDAO;
-import com.hospital.model.Admission;
 import com.hospital.model.Diagnosis;
+import com.hospital.service.DiagnosisService;
 
 import java.sql.Connection;
 import java.sql.SQLException;
 
 public class DiagnosisWorkflow {
 
-    private final DiagnosisDAO diagnosisDAO;
-    private final AdmissionDAO admissionDAO;
+    private final DiagnosisService diagnosisService;
 
     public DiagnosisWorkflow(Connection connection) {
         if (connection == null) {
@@ -21,8 +18,7 @@ public class DiagnosisWorkflow {
             );
         }
 
-        this.diagnosisDAO = new DiagnosisDAO(connection);
-        this.admissionDAO = new AdmissionDAO(connection);
+        this.diagnosisService = new DiagnosisService(connection);
     }
 
     public Long addDiagnosis(Diagnosis diagnosis)
@@ -34,15 +30,6 @@ public class DiagnosisWorkflow {
             );
         }
 
-        Admission admission =
-                admissionDAO.getAdmissionById(diagnosis.getAdmissionId());
-
-        if (admission == null) {
-            throw new IllegalStateException(
-                    "Admission does not exist."
-            );
-        }
-
-        return diagnosisDAO.addDiagnosis(diagnosis);
+        return diagnosisService.addDiagnosis(diagnosis);
     }
 }

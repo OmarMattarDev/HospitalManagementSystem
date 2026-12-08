@@ -1,19 +1,15 @@
 
 package com.hospital.workflow;
 
-import com.hospital.dao.DepartmentDAO;
-import com.hospital.dao.DoctorDAO;
-import com.hospital.model.Department;
 import com.hospital.model.Doctor;
+import com.hospital.service.DoctorService;
 
 import java.sql.Connection;
 import java.sql.SQLException;
 
 public class DoctorWorkflow {
 
-    private final Connection connection;
-    private final DoctorDAO doctorDAO;
-    private final DepartmentDAO departmentDAO;
+    private final DoctorService doctorService;
 
     public DoctorWorkflow(Connection connection) {
         if (connection == null) {
@@ -22,9 +18,7 @@ public class DoctorWorkflow {
             );
         }
 
-        this.connection = connection;
-        this.doctorDAO = new DoctorDAO(connection);
-        this.departmentDAO = new DepartmentDAO(connection);
+        this.doctorService = new DoctorService(connection);
     }
 
     public Long registerDoctor(Doctor doctor) throws SQLException {
@@ -35,22 +29,6 @@ public class DoctorWorkflow {
             );
         }
 
-        Long departmentId = doctor.getDepartmentId();
-
-        if (departmentId != null) {
-            Department department =
-                    departmentDAO.getDepartmentById(departmentId);
-
-            if (department == null) {
-                throw new IllegalStateException(
-                        "Department does not exist."
-                );
-            }
-        }
-
-        return WorkflowTransaction.execute(
-                connection,
-                () -> doctorDAO.addDoctor(doctor)
-        );
+        return doctorService.addDoctor(doctor);
     }
 }

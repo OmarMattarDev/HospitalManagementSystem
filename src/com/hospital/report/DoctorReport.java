@@ -58,22 +58,7 @@ public class DoctorReport {
                 );
     }
 
-    public BigDecimal getAverageConsultationFee()
-            throws SQLException {
-
-        return doctorDAO.getAllDoctors().stream()
-                .map(Doctor::getConsultationFee)
-                .filter(Objects::nonNull)
-                .collect(
-                        Collectors.averagingDouble(
-                                BigDecimal::doubleValue
-                        )
-                ) == 0.0
-                ? BigDecimal.ZERO
-                : calculateAverageFee();
-    }
-
-    private BigDecimal calculateAverageFee() throws SQLException {
+    public BigDecimal getAverageConsultationFee() throws SQLException {
 
         var fees = doctorDAO.getAllDoctors().stream()
                 .map(Doctor::getConsultationFee)

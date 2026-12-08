@@ -23,6 +23,11 @@ public class DepartmentService {
 
     public Long addDepartment(Department department) throws SQLException {
         validateDepartment(department);
+
+        if (departmentDAO.getDepartmentByName(department.getDepartmentName()) != null) {
+            throw new IllegalStateException("A department with this name already exists.");
+        }
+
         return departmentDAO.addDepartment(department);
     }
 
@@ -55,6 +60,11 @@ public class DepartmentService {
         validateDepartment(department);
         validateId(department.getDepartmentId(), "Department ID");
 
+        Department existing = departmentDAO.getDepartmentByName(department.getDepartmentName());
+        if (existing != null && !existing.getDepartmentId().equals(department.getDepartmentId())) {
+            throw new IllegalStateException("Another department with this name already exists.");
+        }
+
         return departmentDAO.updateDepartment(department);
     }
 
@@ -69,7 +79,7 @@ public class DepartmentService {
             throws SQLException {
 
         return getAllDepartments().stream()
-                .sorted(Comparator.comparing(Department::getDepartmentName))
+                .sorted(Comparator.comparing(Department::getDepartmentName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
     }
 

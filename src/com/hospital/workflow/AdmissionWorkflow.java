@@ -1,25 +1,20 @@
 
 package com.hospital.workflow;
 
-import com.hospital.dao.AdmissionDAO;
-import com.hospital.dao.DoctorAssignmentDAO;
-import com.hospital.dao.PatientDAO;
 import com.hospital.model.Admission;
 import com.hospital.model.DoctorAssignment;
-import com.hospital.model.Patient;
-import com.hospital.model.enums.AdmissionStatus;
+import com.hospital.service.AdmissionService;
+import com.hospital.service.DoctorAssignmentService;
 
 import java.sql.Connection;
 import java.sql.SQLException;
-import java.time.LocalDateTime;
 import java.util.List;
 
 public class AdmissionWorkflow {
 
     private final Connection connection;
-    private final AdmissionDAO admissionDAO;
-    private final PatientDAO patientDAO;
-    private final DoctorAssignmentDAO doctorAssignmentDAO;
+    private final AdmissionService admissionService;
+    private final DoctorAssignmentService doctorAssignmentService;
 
     public AdmissionWorkflow(Connection connection) {
         if (connection == null) {
@@ -29,10 +24,9 @@ public class AdmissionWorkflow {
         }
 
         this.connection = connection;
-        this.admissionDAO = new AdmissionDAO(connection);
-        this.patientDAO = new PatientDAO(connection);
-        this.doctorAssignmentDAO =
-                new DoctorAssignmentDAO(connection);
+        this.admissionService = new AdmissionService(connection);
+        this.doctorAssignmentService =
+                new DoctorAssignmentService(connection);
     }
 
     public Long admitPatient(Admission admission)
@@ -44,16 +38,7 @@ public class AdmissionWorkflow {
             );
         }
 
-        Patient patient =
-                patientDAO.getPatientById(admission.getPatientId());
-
-        if (patient == null) {
-            throw new IllegalStateException(
-                    "Patient does not exist."
-            );
-        }
-
-        return admissionDAO.addAdmission(admission);
+        return admissionService.addAdmission(admission);
     }
 
     public boolean dischargePatient(Long admissionId)
@@ -66,7 +51,7 @@ public class AdmissionWorkflow {
                 () -> {
 
                     Admission admission =
-                            admissionDAO.getAdmissionById(admissionId);
+                            admissionService.getAdmissionById(admissionId);
 
                     if (admission == null) {
                         throw new IllegalStateException(
@@ -74,20 +59,10 @@ public class AdmissionWorkflow {
                         );
                     }
 
-                    AdmissionStatus currentStatus =
-                            admission.getStatus();
-
-                    if (currentStatus == AdmissionStatus.DISCHARGED) {
-                        throw new IllegalStateException(
-                                "Patient is already discharged."
-                        );
-                    }
-
-                    admission.setStatus(AdmissionStatus.DISCHARGED);
-                    admission.setDischargeDate(LocalDateTime.now());
+                    admission.discharge();
 
                     boolean admissionUpdated =
-                            admissionDAO.updateAdmission(admission);
+                            admissionService.updateAdmission(admission);
 
                     if (!admissionUpdated) {
                         throw new SQLException(
@@ -96,14 +71,14 @@ public class AdmissionWorkflow {
                     }
 
                     List<DoctorAssignment> assignments =
-                            doctorAssignmentDAO
+                            doctorAssignmentService
                                     .getAssignmentsByAdmission(admissionId);
 
                     for (DoctorAssignment assignment : assignments) {
 
-                        if (assignment.getReleasedAt() == null) {
+                        if (assignment.isActive()) {
 
-                            doctorAssignmentDAO.releaseAssignment(
+                            doctorAssignmentService.releaseAssignment(
                                     assignment.getAssignmentId()
                             );
                         }
